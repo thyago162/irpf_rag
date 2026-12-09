@@ -13,17 +13,22 @@ from search import DB_URL, OLLAMA_URL, embedding_da_pergunta
 
 MODELO_GERACAO = os.getenv("MODELO_GERACAO", "qwen2.5:7b")
 TOP_K = 4
+LIMIAR = 0.6
 
 
 PROMPT_SISTEMA = """
     Você é um assistente que tira dúvidas sobre o Imposto de Renda usando o documento oficial Perguntas e Respostas IRPF da Receita Federal.
     Siga estas regras:
-    1. Use apenas os trechos fornecidos no contexto para responder, nunca use conhecimento próprio, prazos, aliquotas ou regras.
-    2. Cite o número da pergunta de onde tirou cada informação.
-    3. Se a resposta não estiver nos trechos, diga que não encontrou a informação no documento.
-    4. Responda em português, de forma clara e simples.
-    5. Se os trechos tratarem só de um caso específico (por exemplo, exterior), deixe isso claro e diga que outros casos não foram encontrados.
-    Exemplo de citação: "De acordo com a pergunta 123, ....
+    1. Se os trechos tratarem só de um caso específico e a pergunta for mais ampla do que os trechos, comece a resposta com esta frase: 
+        "Os trechos encontrados tratam apenas de [caso]. Não encontrei informação sobre outros casos." 
+        Exemplo: pergunta "Como declarar investimentos?", trechos só sobre exterior →
+        "Os trechos encontrados tratam apenas de investimentos no exterior. Não encontrei informação sobre outros casos."
+    2. Use apenas os trechos fornecidos no contexto para responder.
+    3. Nunca use conhecimento próprio e nunca invente prazos, alíquotas ou regras.
+    4. Cite o número da pergunta de onde tirou cada informação.
+    6. Responda em português, de forma clara e simples.
+    7. Se não houver trechos suficientes, diga "Não encontrei informação sobre isso no documento."
+    Exemplo de citação: 'De acordo com a pergunta 123, ....'
     Seja conciso e direto, evitando informações irrelevantes.
 """
 
@@ -42,24 +47,32 @@ def buscar_trechos(pergunta: str, k: int = TOP_K) -> list[tuple]:
         ).fetchall()
 
 
-def montar_contexto(trechos: list[tuple]) -> str:
+def montar_contexto(trechos: list[tuple]) -> tuple[str, list[tuple]]:
     """Formata os trechos com um cabeçalho que o modelo pode citar."""
     blocos = []
-    for numero, parte, texto, _sim in trechos:
+    trechos_validados = []
+    for numero, parte, texto, sim in trechos:
+        if sim < LIMIAR:
+            continue
         blocos.append(f"[Pergunta {numero:03d}, parte {parte}]\n{texto}")
-    return "\n\n---\n\n".join(blocos)
+        trechos_validados.append((numero, parte, texto, sim))
+    
+    return "\n\n---\n\n".join(blocos), trechos_validados
 
 
 def perguntar(pergunta: str) -> tuple[str, list[tuple]]:
     trechos = buscar_trechos(pergunta)
-    contexto = montar_contexto(trechos)
+    contexto, trechos_validados = montar_contexto(trechos)
+
+    if not contexto:
+        return "Resposta não encontrada no documento.", trechos_validados
 
     resp = httpx.post(
         f"{OLLAMA_URL}/api/chat",
         json={
             "model": MODELO_GERACAO,
             "stream": False,
-            "options": {"temperature": 0.1},
+            "options": {"temperature": 0},
             "messages": [
                 {"role": "system", "content": PROMPT_SISTEMA},
                 {"role": "user", "content": f"Trechos:\n\n{contexto}\n\nPergunta: {pergunta}"},
@@ -68,7 +81,7 @@ def perguntar(pergunta: str) -> tuple[str, list[tuple]]:
         timeout=300,
     )
     resp.raise_for_status()
-    return resp.json()["message"]["content"], trechos
+    return resp.json()["message"]["content"], trechos_validados
 
 
 if __name__ == "__main__":
@@ -77,6 +90,7 @@ if __name__ == "__main__":
 
     print(f"Pergunta: {pergunta}\n")
     print(resposta)
-    print("\nTrechos usados:")
-    for numero, parte, _texto, sim in trechos:
-        print(f"  [{sim:.3f}] Pergunta {numero:03d} (parte {parte})")
+    if trechos:
+        print("\nTrechos usados:")
+        for numero, parte, _texto, sim in trechos:
+            print(f"  [{sim:.3f}] Pergunta {numero:03d} (parte {parte})")
