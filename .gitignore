@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+
+dados/chunks.json
+dados/gabarito.json
+
+.python-version

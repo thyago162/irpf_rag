@@ -12,12 +12,12 @@ import psycopg
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 DB_URL = os.getenv("DB_URL", "postgresql://rag:rag@localhost:5432/rag_irpf")
-MODELO = "nomic-embed-text"
+MODELO = "bge-m3"
 LOTE = 32  # quantos textos por chamada ao Ollama
 
-# O nomic-embed-text foi treinado com prefixos de tarefa:
-# documentos usam "search_document: " e perguntas usam "search_query: ".
-PREFIXO_DOC = "search_document: "
+# Prefixos de tarefa: o nomic-embed-text exigia "search_document: " / "search_query: ".
+# O bge-m3 não usa prefixo, então fica vazio.
+PREFIXO_DOC = ""
 
 
 def gerar_embeddings(textos: list[str]) -> list[list[float]]:

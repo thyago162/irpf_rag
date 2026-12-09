@@ -1,0 +1,12 @@
+[
+    {"pergunta": "Quem é obrigado a declarar?", "esperado": [1,3,10]},
+    {"pergunta": "Quais são os requisitos necessários para a utilização do programa IRPF 2026?", "esperado": [34]},
+    {"pergunta": "Como declarar rendimentos de trabalho assalariado?", "esperado": [165,169,200,274]},
+    {"pergunta": "Como declarar rendimentos de aluguel?", "esperado": [80,207,208,209,210,211]},
+    {"pergunta": "Como declarar rendimentos de investimentos?", "esperado": [160,490,562]},
+    {"pergunta": "Como declarar rendimentos de aposentadoria ou pensão?", "esperado": [52,112,134,174,189,190]},
+    {"pergunta": "Quais as atividades exercidas por pessoas físicas que não as equiparam a empresa individual?", "esperado": [257]},
+    {"pergunta": "Como declarar rendimentos de venda de bens ou imóveis?", "esperado": [213,260,352,464]},
+    {"pergunta": "Como declarar rendimentos de prêmios ou concursos?", "esperado": [317,318,196,197]},
+    {"pergunta": "Como declarar rendimentos de bolsas de estudo ou pesquisa?", "esperado": [287]}
+]

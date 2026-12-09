@@ -2,16 +2,18 @@
 
 Uso: uv run search.py "Preciso declarar meu carro?"
 """
+import json
 import os
 import sys
 
+from pathlib import Path
 import httpx
 import psycopg
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 DB_URL = os.getenv("DB_URL", "postgresql://rag:rag@localhost:5432/rag_irpf")
-MODELO = "nomic-embed-text"
-PREFIXO_QUERY = "search_query: "  # perguntas usam o prefixo de consulta
+MODELO = "bge-m3"
+PREFIXO_QUERY = ""  # bge-m3 não usa prefixo (o nomic usava "search_query: ")
 TOP_K = 4
 
 
@@ -43,7 +45,19 @@ def buscar(pergunta: str, k: int = TOP_K) -> list[tuple]:
 
 
 if __name__ == "__main__":
-    pergunta = " ".join(sys.argv[1:]) or "Preciso declarar meu carro?"
-    print(f"Pergunta: {pergunta}\n")
-    for numero, parte, texto_pergunta, sim in buscar(pergunta):
-        print(f"[{sim:.3f}] Pergunta {numero:03d} (parte {parte}): {texto_pergunta}")
+    texto = Path("dados/perguntas.json").read_text(encoding="utf-8")
+    perguntas = json.loads(texto)
+    resultado = []
+    for pergunta in perguntas:
+        print(f"Pergunta: {pergunta["pergunta"]}\n")
+        numeros = set()
+        for numero, parte, texto_pergunta, sim in buscar(pergunta["pergunta"]):
+            numeros.add(numero)
+            
+        resultado.append({"pergunta": pergunta["pergunta"],"gabarito": pergunta["esperado"], "resultado": list(numeros)})
+    
+    Path("dados/gabarito.json").write_text(
+        json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+        
+        
