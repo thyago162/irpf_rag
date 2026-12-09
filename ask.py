@@ -59,7 +59,7 @@ def perguntar(pergunta: str) -> tuple[str, list[tuple]]:
         json={
             "model": MODELO_GERACAO,
             "stream": False,
-            "options": {"temperature": 0.1},  # baixa: queremos fidelidade, não criatividade
+            "options": {"temperature": 0.1},
             "messages": [
                 {"role": "system", "content": PROMPT_SISTEMA},
                 {"role": "user", "content": f"Trechos:\n\n{contexto}\n\nPergunta: {pergunta}"},
